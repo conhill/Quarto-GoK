@@ -1,0 +1,19 @@
+/[Ll]ibrary/
+/[Tt]emp/
+/[Oo]bj/
+/[Bb]uild/
+/[Bb]uilds/
+/[Ll]ogs/
+/[Uu]serSettings/
+
+# Visual Studio / VS Code cache and generated files
+.vs/
+.vscode/
+.vsconfig
+*.csproj
+*.sln
+*.unitypackage
+
+# OS generated files
+.DS_Store
+Thumbs.db
