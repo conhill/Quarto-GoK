@@ -2,6 +2,7 @@ using System;
 using System.Collections; // Required for Coroutines
 using System.Collections.Generic; // Required for List and Queue
 using UnityEngine; // Required for MonoBehaviour, GameObject, etc.
+using UnityEngine.UI; // Required for RawImage
 using TMPro; // Required for TextMeshProUGUI
 // No EventSystems yet, as we're focusing on core logic.
 
@@ -23,8 +24,8 @@ public class DialogueManager : MonoBehaviour
     // Optional: A placeholder for the current speaker's name or other metadata
     private string currentSpeakerName = "Narrator";
 
-    // Speed at which characters appear during typing animation
-    [SerializeField] private float typingSpeed = 0.04f;
+    // Speed at which characters appear during typing animation (fixed value, not screen-size dependent)
+    [SerializeField] private float typingSpeed = 0.015f;
 
     [SerializeField] private TextMeshProUGUI dialogueText;
 
@@ -39,11 +40,15 @@ public class DialogueManager : MonoBehaviour
 
     [SerializeField] private int typingSoundFrequencyLevel = 2;
     [Range(1, 5)]
-    [SerializeField] private float typingSoundMinPitch = 0.8f;
+    [SerializeField] private float typingSoundMinPitch = 1.3f;
     // [Range(-3, 3)]
-    [SerializeField] private float typingSoundMaxPitch = 1.2f;
+    [SerializeField] private float typingSoundMaxPitch = 1.6f;
     // [Range(-3, 3)]
     
+    // Reference to the dialog box GameObject and UI images
+    [SerializeField] private GameObject dialoguePanel;
+    [SerializeField] private RawImage dialogueImage1; // First raw image
+    [SerializeField] private RawImage dialogueImage2; // Second raw image
 
     // -------------------------------------------------------------------------
     // 3. UNITY LIFECYCLE METHODS
@@ -75,14 +80,45 @@ public class DialogueManager : MonoBehaviour
         audioSource = this.gameObject.AddComponent<AudioSource>();
     }
 
+    private void OnDestroy()
+    {
+        // Stop all coroutines
+        StopAllCoroutines();
+        
+        // Destroy dynamically created AudioSource
+        if (audioSource != null)
+        {
+            audioSource.Stop();
+            Destroy(audioSource);
+            audioSource = null;
+        }
+        
+        // Clear dialogue queue
+        if (currentDialogueLines != null)
+        {
+            currentDialogueLines.Clear();
+            currentDialogueLines = null;
+        }
+        
+        // Clear singleton reference
+        if (Instance == this)
+        {
+            Instance = null;
+        }
+        
+        Debug.Log("[DialogueManager] Cleaned up dialogue system");
+    }
+
     // Start is called once before the first frame update.
     private void Start()
     {
-        // Initially, dialogue is not playing, and UI is hidden (conceptually)
+        // Initially, dialogue is not playing, and UI is hidden
         dialogueIsPlaying = false;
 
-        // --- CONCEPTUAL UI HIDING (IMPLEMENTATION LATER) ---
-        // if (dialoguePanel != null) dialoguePanel.SetActive(false);
+        // Hide the dialogue panel and images initially
+        if (dialoguePanel != null) dialoguePanel.SetActive(false);
+        if (dialogueImage1 != null) dialogueImage1.gameObject.SetActive(false);
+        if (dialogueImage2 != null) dialogueImage2.gameObject.SetActive(false);
         // if (continueIcon != null) continueIcon.SetActive(false);
         if (dialogueText != null) dialogueText.text = "";
         // if (displayNameText != null) displayNameText.text = "";
@@ -142,11 +178,9 @@ public class DialogueManager : MonoBehaviour
         dialogueIsPlaying = true;
         Debug.Log("DialogueManager: Dialogue mode entered.");
 
-        // --- CONCEPTUAL UI DISPLAY (IMPLEMENTATION LATER) ---
-        // if (dialoguePanel != null) dialoguePanel.SetActive(true);
-        // Reset speaker name to default or blank
-        // if (displayNameText != null) displayNameText.text = currentSpeakerName;
-
+        // DON'T show the dialogue panel yet - wait until user actually starts displaying text
+        // The panel will be shown in ContinueDialogue when text starts displaying
+        
         // Display the first line of dialogue
         ContinueDialogue();
     }
@@ -157,6 +191,21 @@ public class DialogueManager : MonoBehaviour
         Debug.Log(currentDialogueLines.Count + " lines remaining in current dialogue.");
         if (currentDialogueLines.Count > 0)
         {
+            // Show the dialogue panel and images when text is about to display
+            if (dialoguePanel != null && !dialoguePanel.activeSelf) 
+            {
+                dialoguePanel.SetActive(true);
+                Debug.Log("DialogueManager: Dialogue panel shown.");
+            }
+            if (dialogueImage1 != null && !dialogueImage1.gameObject.activeSelf) 
+            {
+                dialogueImage1.gameObject.SetActive(true);
+            }
+            if (dialogueImage2 != null && !dialogueImage2.gameObject.activeSelf) 
+            {
+                dialogueImage2.gameObject.SetActive(true);
+            }
+            
             // Stop any ongoing typing animation if one is active (e.g., if user clicks to skip current line)
             if (displayLineCoroutine != null)
             {
@@ -182,39 +231,28 @@ public class DialogueManager : MonoBehaviour
         }
     }
 
-    // Coroutine to display dialogue text character by character
+    // Coroutine to display dialogue text immediately (no typing animation)
     private IEnumerator TypeLine(string line)
     {
-        // --- CONCEPTUAL UI: Set the text component's text (requires TextMeshProUGUI) ---
+        // Display the full text immediately
         if (dialogueText != null)
         {
             dialogueText.text = line;
-            dialogueText.maxVisibleCharacters = 0; // Start with no characters visible
+            dialogueText.maxVisibleCharacters = line.Length; // Show all characters immediately
         }
 
-        int charIndex = 0;
-        Debug.Log("length line: " + line.Length);
-        while (charIndex < line.Length)
-        {   
-            
-           if (charIndex > 0 && Input.GetMouseButtonDown(0) && dialogueText.maxVisibleCharacters < line.Length)
-            {
-                // Skip to end if user clicks
-                dialogueText.maxVisibleCharacters = line.Length;
-                break;
-            }
-            //  Debug.Log(dialogueText.maxVisibleCharacters);
-
-            dialogueText.maxVisibleCharacters = charIndex + 1;
-            Debug.Log(charIndex);
-            Debug.Log("maxVisible: " + dialogueText.maxVisibleCharacters);
-            Debug.Log("Playing Sound");
-            PlayDialogueSound(charIndex, line[charIndex]);
-            charIndex++;
-            yield return new WaitForSeconds(typingSpeed);
+        // Play a single sound when dialogue starts
+        if (dialogueTypingSoundClips != null && dialogueTypingSoundClips.Length > 0 && audioSource != null)
+        {
+            int randomIndex = UnityEngine.Random.Range(0, dialogueTypingSoundClips.Length);
+            AudioClip dialogueTypingSoundClip = dialogueTypingSoundClips[randomIndex];
+            audioSource.pitch = UnityEngine.Random.Range(typingSoundMinPitch, typingSoundMaxPitch);
+            audioSource.PlayOneShot(dialogueTypingSoundClip);
         }
 
-        dialogueText.maxVisibleCharacters = line.Length;
+        Debug.Log("DialogueManager: Full line displayed immediately: " + line);
+        
+        yield return null; // End coroutine immediately
     }
 
 
@@ -224,10 +262,34 @@ public class DialogueManager : MonoBehaviour
         dialogueIsPlaying = false;
         Debug.Log("DialogueManager: Dialogue mode exited.");
 
-        // --- CONCEPTUAL UI HIDING (IMPLEMENTATION LATER) ---
-        // if (dialoguePanel != null) dialoguePanel.SetActive(false);
+        // Hide the dialogue panel and images when dialogue ends
+        if (dialoguePanel != null) dialoguePanel.SetActive(false);
+        if (dialogueImage1 != null) dialogueImage1.gameObject.SetActive(false);
+        if (dialogueImage2 != null) dialogueImage2.gameObject.SetActive(false);
         if (dialogueText != null) dialogueText.text = "";
         // if (displayNameText != null) displayNameText.text = "";
+    }
+
+    // Public method to force hide the dialogue box (e.g., when Back button is clicked)
+    public void HideDialogue()
+    {
+        // Stop any ongoing typing animation
+        if (displayLineCoroutine != null)
+        {
+            StopCoroutine(displayLineCoroutine);
+            displayLineCoroutine = null;
+        }
+
+        // Clear the dialogue queue
+        if (currentDialogueLines != null)
+        {
+            currentDialogueLines.Clear();
+        }
+
+        // End the dialogue
+        EndDialogue();
+        
+        Debug.Log("DialogueManager: Dialogue forcefully hidden.");
     }
 
     private void PlayDialogueSound(int currentDisplayedCharacterCount, char currentCharacter)
@@ -258,9 +320,7 @@ public class DialogueManager : MonoBehaviour
 
     /*
     [Header("UI References (Assign in Inspector)")]
-    [SerializeField] private GameObject dialoguePanel;
     [SerializeField] private GameObject continueIcon;
-    [SerializeField] private TextMeshProUGUI dialogueText;
     [SerializeField] private TextMeshProUGUI displayNameText;
     [SerializeField] private Animator portraitAnimator;
     private Animator layoutAnimator; // Get this from dialoguePanel in Awake/Start

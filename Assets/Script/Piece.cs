@@ -50,4 +50,14 @@ public class Piece : MonoBehaviour
             default: return -1;
         }
     }
+
+    public string GetCharacteristics()
+    {
+        string color = isWhite ? "White" : "Black";
+        string height = isTall ? "Tall" : "Short";
+        string shape = isSquare ? "Square" : "Circle";
+        string fill = isSolid ? "Solid" : "Hollow";
+
+        return string.Format("{0} · {1} · {2} · {3}", color, height, shape, fill);
+    }
 }

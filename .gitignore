@@ -17,3 +17,8 @@
 # OS generated files
 .DS_Store
 Thumbs.db
+
+# Unity project artifacts that do not need to be versioned
+Assets/BuildReports/
+Assets/_Recovery/
+Assets/_TerrainAutoUpgrade/

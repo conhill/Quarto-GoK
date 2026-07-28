@@ -1,0 +1,11 @@
+{
+    "m_Dictionary": {
+        "m_DictionaryValues": [
+            {
+                "type": "System.String, mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089",
+                "key": "buildOutputDirList",
+                "value": "{\"m_Value\":\"G:/Program Files (x86)/Unity/game/q93;G:/Program Files (x86)/Unity/game/gok92;G:/Program Files (x86)/Unity/game/gok91;G:/Program Files (x86)/Unity/game/gok9;G:/Program Files (x86)/Unity/game/gok8;G:/Program Files (x86)/Unity/game/gok71;G:/Program Files (x86)/Unity/game/gok7;G:/Program Files (x86)/Unity/game/gok6;G:/Program Files (x86)/Unity/game/gok5;G:/Program Files (x86)/Unity/game/gok4_1\"}"
+            }
+        ]
+    }
+}

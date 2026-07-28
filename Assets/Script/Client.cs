@@ -100,8 +100,14 @@ public class Client : MonoBehaviour
             case "GIVE":
                 int pieceX = int.Parse(aData[1]);
                 int pieceY = int.Parse(aData[2]);
+                // Legacy TCP code - try to get pieceId from sideboard
+                int pieceId = -1;
+                if (CheckersBoard.Instance.sideBoard[pieceX, pieceY] != null)
+                {
+                    pieceId = CheckersBoard.Instance.sideBoard[pieceX, pieceY].GetPieceId();
+                }
                 // Tell CheckersBoard to set selectedPiece for placing
-                CheckersBoard.Instance.ReceiveGivenPiece(pieceX, pieceY);
+                CheckersBoard.Instance.ReceiveGivenPiece(pieceX, pieceY, pieceId);
                 break;
             case "SMSG":
                 CheckersBoard.Instance.ChatMessage(aData[1]);
